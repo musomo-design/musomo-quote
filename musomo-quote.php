@@ -3,11 +3,11 @@
  * Plugin Name:       Musomo Quote
  * Plugin URI:        https://plugins.musomo.net/
  * Description:       Request a quote button and modal for WooCommerce, powered by Contact Form 7.
- * Version:           2.0.3
+ * Version:           2.0.4
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Musomo
- * Author URI:        https://plugins.musomo.net/
+ * Author URI:        https://github.com/musomo-design
  * Text Domain:       musomo-quote
  * Domain Path:       /languages
  * License:           GPLv2 or later
