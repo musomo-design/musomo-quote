@@ -4,7 +4,7 @@ Donate link: https://ko-fi.com/musomo
 Tags: woocommerce, quote request, request a quote, contact form 7, product inquiry
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 2.0.5
+Stable tag: 2.1.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -104,6 +104,12 @@ No. Contact Form 7 handles submissions and email delivery. Musomo Quote does not
 
 == Changelog ==
 
+= 2.1.0 =
+
+* Added a one-click Create / Update Ask a Quote form action in the CF7 Template screen.
+* The plugin can now create a dedicated Contact Form 7 form with Form fields and HTML email already configured.
+* Updates only the managed Ask a Quote form; other Contact Form 7 forms are never modified.
+
 = 2.0.5 =
 
 * Updated the plugin version metadata to 2.0.5.
@@ -128,6 +134,10 @@ No. Contact Form 7 handles submissions and email delivery. Musomo Quote does not
 * Added WordPress.org-ready readme metadata for the 2.0.0 presentation package.
 
 == Upgrade Notice ==
+
+= 2.1.0 =
+
+Create or update the Ask a Quote Contact Form 7 form directly from Musomo Quote.
 
 = 2.0.1 =
 

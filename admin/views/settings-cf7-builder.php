@@ -23,22 +23,34 @@ $cf7_active  = musomo_quote_is_cf7_active();
 $settings    = musomo_quote_get_settings();
 $cf7_form_id = isset( $settings['cf7_form_id'] ) ? absint( $settings['cf7_form_id'] ) : 0;
 $form_title  = '';
+$is_managed  = false;
 if ( $cf7_form_id && class_exists( 'Musomo_Quote_CF7' ) ) {
 	$form_title = Musomo_Quote_CF7::get_form_title( $cf7_form_id );
+	$is_managed = Musomo_Quote_CF7::is_managed_form( $cf7_form_id );
 }
 
 $antispam_label  = class_exists( 'Musomo_Quote_Security' ) ? Musomo_Quote_Security::get_antispam_status_label() : __( 'N/A', 'musomo-quote' );
 $turnstile_label = class_exists( 'Musomo_Quote_Security' ) ? Musomo_Quote_Security::get_turnstile_status_label() : __( 'Not detected automatically', 'musomo-quote' );
+$sync_label = $is_managed
+	? __( 'Update Ask a Quote form in CF7', 'musomo-quote' )
+	: __( 'Create Ask a Quote form in CF7', 'musomo-quote' );
+if ( $is_managed ) {
+	$sync_confirm = __( 'Update only the linked Ask a Quote form in Contact Form 7 with the saved Musomo Quote template?', 'musomo-quote' );
+} elseif ( $cf7_form_id ) {
+	$sync_confirm = __( 'Create a new Ask a Quote form in Contact Form 7 and link Musomo Quote to it? The currently linked form will not be modified.', 'musomo-quote' );
+} else {
+	$sync_confirm = __( 'Create a new Ask a Quote form in Contact Form 7 and link it to Musomo Quote? Other CF7 forms will not be changed.', 'musomo-quote' );
+}
 ?>
 
 <div class="mq-cf7-builder" id="mq-cf7-builder">
 
 	<div class="mq-card">
 		<p class="mq-admin-note" style="margin:0 0 6px;">
-			<?php echo esc_html__( 'Configure the quote form and email. Mu Quote generates code ready to copy into Contact Form 7.', 'musomo-quote' ); ?>
+			<?php echo esc_html__( 'Configure the quote form and email, then create or update the Ask a Quote form in Contact Form 7.', 'musomo-quote' ); ?>
 		</p>
 		<p class="description" style="margin:0;">
-			<?php echo esc_html__( 'Mu Quote does not automatically modify your CF7 forms.', 'musomo-quote' ); ?>
+			<?php echo esc_html__( 'Musomo Quote only creates or updates its own Ask a Quote form. Other Contact Form 7 forms are left untouched.', 'musomo-quote' ); ?>
 		</p>
 	</div>
 
@@ -67,7 +79,30 @@ $turnstile_label = class_exists( 'Musomo_Quote_Security' ) ? Musomo_Quote_Securi
 					<?php else : ?>
 						<span class="mq-status mq-status--muted"><?php echo esc_html__( 'No linked form', 'musomo-quote' ); ?></span>
 						<p class="description">
-							<?php echo esc_html__( 'No CF7 form is linked. You can create the template now and link the form later.', 'musomo-quote' ); ?>
+							<?php echo esc_html__( 'No CF7 form is linked yet. Use the button below to create Ask a Quote automatically.', 'musomo-quote' ); ?>
+						</p>
+					<?php endif; ?>
+				</td>
+			</tr>
+			<tr>
+				<th scope="row"><?php echo esc_html__( 'Ask a Quote form', 'musomo-quote' ); ?></th>
+				<td>
+					<?php if ( ! $cf7_active ) : ?>
+						<p class="description" style="margin:0 0 8px;">
+							<?php echo esc_html__( 'Install and activate Contact Form 7 to create the form automatically.', 'musomo-quote' ); ?>
+						</p>
+					<?php else : ?>
+						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="mq-cf7-sync-form" style="margin:0;">
+							<input type="hidden" name="action" value="musomo_quote_sync_cf7_form" />
+							<?php wp_nonce_field( 'musomo_quote_sync_cf7_form' ); ?>
+							<?php submit_button( $sync_label, 'primary', 'submit', false, array( 'onclick' => 'return confirm(' . wp_json_encode( $sync_confirm ) . ');' ) ); ?>
+						</form>
+						<p class="description" style="margin:8px 0 0;">
+							<?php if ( $is_managed ) : ?>
+								<?php echo esc_html__( 'Updates only this Ask a Quote form with the last saved CF7 Template settings. Save the template first if you changed it.', 'musomo-quote' ); ?>
+							<?php else : ?>
+								<?php echo esc_html__( 'Creates a new Ask a Quote form with Form + HTML email already configured, then links it to Musomo Quote. Save the template first if you changed it.', 'musomo-quote' ); ?>
+							<?php endif; ?>
 						</p>
 					<?php endif; ?>
 				</td>

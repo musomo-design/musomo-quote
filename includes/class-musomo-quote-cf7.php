@@ -33,6 +33,11 @@ class Musomo_Quote_CF7 {
 	}
 
 	/**
+	 * Post meta key marking a CF7 form created/managed by Musomo Quote.
+	 */
+	const MANAGED_META_KEY = '_musomo_quote_managed';
+
+	/**
 	 * Constructor.
 	 */
 	private function __construct() {
@@ -43,6 +48,271 @@ class Musomo_Quote_CF7 {
 		// Ensure musomo_product_image is a pure absolute URL in posted data / mail tags.
 		add_filter( 'wpcf7_posted_data', array( $this, 'normalize_posted_product_image' ), 20 );
 		add_filter( 'wpcf7_mail_tag_replaced', array( $this, 'replace_product_image_mail_tag' ), 20, 4 );
+
+		add_action( 'admin_post_musomo_quote_sync_cf7_form', array( $this, 'handle_sync_cf7_form' ) );
+		add_action( 'admin_notices', array( $this, 'render_builder_notices' ) );
+	}
+
+	/**
+	 * Default title for the managed Ask a Quote CF7 form.
+	 *
+	 * @return string
+	 */
+	public static function managed_form_title() {
+		return __( 'Ask a Quote', 'musomo-quote' );
+	}
+
+	/**
+	 * CF7 Template builder page URL.
+	 *
+	 * @param array $args Extra query args.
+	 * @return string
+	 */
+	public static function builder_url( $args = array() ) {
+		$url = admin_url( 'admin.php?page=musomo-quote-cf7-builder' );
+		if ( ! empty( $args ) ) {
+			$url = add_query_arg( $args, $url );
+		}
+		return $url;
+	}
+
+	/**
+	 * Whether a CF7 form post is managed by Musomo Quote.
+	 *
+	 * @param int $form_id Form ID.
+	 * @return bool
+	 */
+	public static function is_managed_form( $form_id ) {
+		$form_id = absint( $form_id );
+		if ( ! $form_id ) {
+			return false;
+		}
+
+		$post = get_post( $form_id );
+		if ( ! $post || 'wpcf7_contact_form' !== $post->post_type ) {
+			return false;
+		}
+
+		if ( '1' === (string) get_post_meta( $form_id, self::MANAGED_META_KEY, true ) ) {
+			return true;
+		}
+
+		$title = strtolower( trim( (string) get_the_title( $post ) ) );
+		return 'ask a quote' === $title;
+	}
+
+	/**
+	 * Build CF7 Mail property array from the current Musomo Quote builder config.
+	 *
+	 * @param array $existing Existing mail property (kept for sender/recipient on update).
+	 * @return array
+	 */
+	public static function build_mail_property( $existing = array() ) {
+		$config   = Musomo_Quote_CF7_Builder::get_config();
+		$existing = is_array( $existing ) ? $existing : array();
+
+		$subject = Musomo_Quote_CF7_Builder::generate_subject( $config );
+		$body    = Musomo_Quote_CF7_Builder::generate_email_html( $config );
+		$headers = Musomo_Quote_CF7_Builder::generate_reply_to_header( $config );
+
+		$site_title = get_bloginfo( 'name' );
+		if ( ! is_string( $site_title ) || '' === $site_title ) {
+			$site_title = 'WordPress';
+		}
+
+		$sender = isset( $existing['sender'] ) && is_string( $existing['sender'] ) && '' !== trim( $existing['sender'] )
+			? $existing['sender']
+			: sprintf( '%s <wordpress@[_site_domain]>', $site_title );
+
+		$recipient = isset( $existing['recipient'] ) && is_string( $existing['recipient'] ) && '' !== trim( $existing['recipient'] )
+			? $existing['recipient']
+			: '[_site_admin_email]';
+
+		return array(
+			'active'             => true,
+			'subject'            => $subject,
+			'sender'             => $sender,
+			'recipient'          => $recipient,
+			'body'               => $body,
+			'additional_headers' => $headers,
+			'attachments'        => isset( $existing['attachments'] ) ? $existing['attachments'] : '',
+			'use_html'           => 1,
+			'exclude_blank'      => ! empty( $existing['exclude_blank'] ) ? 1 : 0,
+		);
+	}
+
+	/**
+	 * Create a new managed Ask a Quote form, or update the existing managed one.
+	 *
+	 * Never modifies unrelated CF7 forms.
+	 *
+	 * @return array{ok:bool,action:string,form_id:int,message:string}
+	 */
+	public static function sync_ask_quote_form() {
+		if ( ! musomo_quote_is_cf7_active() || ! class_exists( 'WPCF7_ContactForm' ) ) {
+			return array(
+				'ok'      => false,
+				'action'  => 'error',
+				'form_id' => 0,
+				'message' => __( 'Contact Form 7 is not available.', 'musomo-quote' ),
+			);
+		}
+
+		$config    = Musomo_Quote_CF7_Builder::get_config();
+		$form_code = Musomo_Quote_CF7_Builder::generate_form_code( $config );
+		$settings  = musomo_quote_get_settings();
+		$linked_id = isset( $settings['cf7_form_id'] ) ? absint( $settings['cf7_form_id'] ) : 0;
+
+		$target_id = 0;
+		if ( $linked_id && self::is_managed_form( $linked_id ) ) {
+			$target_id = $linked_id;
+		}
+
+		if ( $target_id ) {
+			$contact_form = wpcf7_contact_form( $target_id );
+			if ( ! $contact_form ) {
+				return array(
+					'ok'      => false,
+					'action'  => 'error',
+					'form_id' => $target_id,
+					'message' => __( 'The linked Ask a Quote form could not be loaded.', 'musomo-quote' ),
+				);
+			}
+
+			$existing_mail = $contact_form->prop( 'mail' );
+			$contact_form->set_properties(
+				array(
+					'form' => $form_code,
+					'mail' => self::build_mail_property( is_array( $existing_mail ) ? $existing_mail : array() ),
+				)
+			);
+
+			$saved = $contact_form->save();
+			if ( ! $saved ) {
+				return array(
+					'ok'      => false,
+					'action'  => 'error',
+					'form_id' => $target_id,
+					'message' => __( 'Unable to update the Ask a Quote form in Contact Form 7.', 'musomo-quote' ),
+				);
+			}
+
+			update_post_meta( $target_id, self::MANAGED_META_KEY, '1' );
+
+			return array(
+				'ok'      => true,
+				'action'  => 'updated',
+				'form_id' => $target_id,
+				'message' => __( 'Ask a Quote form updated in Contact Form 7.', 'musomo-quote' ),
+			);
+		}
+
+		if ( ! method_exists( 'WPCF7_ContactForm', 'get_template' ) ) {
+			return array(
+				'ok'      => false,
+				'action'  => 'error',
+				'form_id' => 0,
+				'message' => __( 'This Contact Form 7 version cannot create forms automatically.', 'musomo-quote' ),
+			);
+		}
+
+		$contact_form = WPCF7_ContactForm::get_template(
+			array(
+				'title' => self::managed_form_title(),
+			)
+		);
+
+		$existing_mail = $contact_form->prop( 'mail' );
+		$contact_form->set_properties(
+			array(
+				'form' => $form_code,
+				'mail' => self::build_mail_property( is_array( $existing_mail ) ? $existing_mail : array() ),
+			)
+		);
+
+		$form_id = (int) $contact_form->save();
+		if ( $form_id <= 0 ) {
+			return array(
+				'ok'      => false,
+				'action'  => 'error',
+				'form_id' => 0,
+				'message' => __( 'Unable to create the Ask a Quote form in Contact Form 7.', 'musomo-quote' ),
+			);
+		}
+
+		update_post_meta( $form_id, self::MANAGED_META_KEY, '1' );
+
+		$settings['cf7_form_id'] = $form_id;
+		update_option( 'musomo_quote_settings', $settings );
+
+		return array(
+			'ok'      => true,
+			'action'  => 'created',
+			'form_id' => $form_id,
+			'message' => __( 'Ask a Quote form created in Contact Form 7 and linked to Musomo Quote.', 'musomo-quote' ),
+		);
+	}
+
+	/**
+	 * Handle Create/Update Ask a Quote form admin action.
+	 */
+	public function handle_sync_cf7_form() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have permission for this operation.', 'musomo-quote' ), 403 );
+		}
+
+		check_admin_referer( 'musomo_quote_sync_cf7_form', '_wpnonce' );
+
+		$result = self::sync_ask_quote_form();
+		$notice = ! empty( $result['ok'] ) ? 'cf7_sync_ok' : 'cf7_sync_error';
+
+		wp_safe_redirect(
+			self::builder_url(
+				array(
+					'mq_notice' => $notice,
+					'mq_msg'    => rawurlencode( isset( $result['message'] ) ? (string) $result['message'] : '' ),
+				)
+			)
+		);
+		exit;
+	}
+
+	/**
+	 * Notices for the CF7 Template builder page.
+	 */
+	public function render_builder_notices() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
+		if ( 'musomo-quote-cf7-builder' !== $page ) {
+			return;
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$notice = isset( $_GET['mq_notice'] ) ? sanitize_key( wp_unslash( $_GET['mq_notice'] ) ) : '';
+		if ( ! in_array( $notice, array( 'cf7_sync_ok', 'cf7_sync_error' ), true ) ) {
+			return;
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		$mq_msg_raw = isset( $_GET['mq_msg'] ) ? rawurldecode( wp_unslash( $_GET['mq_msg'] ) ) : '';
+		$msg        = sanitize_text_field( $mq_msg_raw );
+
+		if ( '' === $msg ) {
+			$msg = ( 'cf7_sync_ok' === $notice )
+				? __( 'Ask a Quote form synced with Contact Form 7.', 'musomo-quote' )
+				: __( 'Unable to sync the Ask a Quote form.', 'musomo-quote' );
+		}
+
+		$class = ( 'cf7_sync_ok' === $notice ) ? 'success' : 'error';
+		printf(
+			'<div class="notice notice-%1$s is-dismissible"><p>%2$s</p></div>',
+			esc_attr( $class ),
+			esc_html( $msg )
+		);
 	}
 
 	/**
