@@ -4,14 +4,14 @@
 
 A lightweight quote request plugin for WooCommerce.
 
-**Version:** 2.0.1  
+**Version:** 2.0.4
 **WordPress:** 6.0+  
 **PHP:** 7.4+  
 **WooCommerce:** 7.0+
 
 ## Download
 
-**[Download Musomo Quote 2.0.1](https://github.com/musomo-design/musomo-quote/releases/download/v2.0.1/musomo-quote-2.0.1.zip)**
+**[Download Musomo Quote 2.0.4](https://github.com/musomo-design/musomo-quote/releases/download/v2.0.4/musomo-quote-2.0.4.zip)**
 
 Ready-to-install WordPress plugin ZIP.
 

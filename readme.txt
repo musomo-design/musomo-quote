@@ -104,6 +104,11 @@ No. Contact Form 7 handles submissions and email delivery. Musomo Quote does not
 
 == Changelog ==
 
+= 2.0.4 =
+
+* Corrected the internal plugin version reported by the Tools diagnostics.
+* Updated the public documentation and release links to version 2.0.4.
+
 = 2.0.1 =
 
 * Added bundled Italian, German, French, and Spanish translations.

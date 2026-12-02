@@ -20,7 +20,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'MUSOMO_QUOTE_VERSION', '2.0.2' );
+define( 'MUSOMO_QUOTE_VERSION', '2.0.4' );
 define( 'MUSOMO_QUOTE_FILE', __FILE__ );
 define( 'MUSOMO_QUOTE_PATH', plugin_dir_path( __FILE__ ) );
 define( 'MUSOMO_QUOTE_URL', plugin_dir_url( __FILE__ ) );
