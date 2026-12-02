@@ -4,7 +4,7 @@ Donate link: https://ko-fi.com/musomo
 Tags: woocommerce, quote request, request a quote, contact form 7, product inquiry
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 2.0.4
+Stable tag: 2.0.5
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -103,6 +103,11 @@ No. Contact Form 7 handles submissions and email delivery. Musomo Quote does not
 10. HTML email template builder and preview.
 
 == Changelog ==
+
+= 2.0.5 =
+
+* Updated the plugin version metadata to 2.0.5.
+* Added the 256px plugin icon for WordPress.org.
 
 = 2.0.4 =
 
