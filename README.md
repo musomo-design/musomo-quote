@@ -11,11 +11,15 @@ A lightweight quote request plugin for WooCommerce.
 
 ## Download
 
-**[Download Musomo Quote 2.1.0](https://github.com/musomo-design/musomo-quote/releases/download/v2.1.0/musomo-quote-2.1.0.zip)**
+Install the plugin directly from WordPress.org:
 
-Ready-to-install WordPress plugin ZIP.
+[Download Musomo Quote](https://wordpress.org/plugins/musomo-quote/)
 
-[View all releases](https://github.com/musomo-design/musomo-quote/releases)
+For manual installation, previous versions, and release notes, visit:
+
+[GitHub Releases](https://github.com/musomo-design/musomo-quote/releases)
+
+[Download Musomo Quote 2.1.0](https://github.com/musomo-design/musomo-quote/releases/download/v2.1.0/musomo-quote-2.1.0.zip)
 
 ## Introduction
 Musomo Quote adds a customizable quote request workflow to WooCommerce products using Contact Form 7. It lets you show a quote button on eligible products, open a product-aware modal, and pass product details into a Contact Form 7 form without replacing Contact Form 7 as the submission engine.
